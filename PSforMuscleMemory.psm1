@@ -208,7 +208,10 @@ function ConvertFrom-MuscleMemoryCommand {
             if ($isSingleCommandPipeline -and $elements.Count -gt 0 -and
                 ($elements[0] -is [StringConstantExpressionAst] -or $elements[0] -is [ExpandableStringExpressionAst])) {
                 if ($name -ieq 'where' -and $elements.Count -eq 1) { return $true }
-                if ($name -ieq 'sort' -and $elements[0].Extent.Text -match '([\\/]|[.][^\\/]+)$') { return $true }
+                if ($name -ieq 'sort' -and
+                    ($elements[0].Extent.Text -match '([\\/]|[.][^\\/]+)$' -or
+                        ($IsWindows -and $elements.Count -eq 1 -and $elements[0] -is [StringConstantExpressionAst] -and
+                            $elements[0].Value -match '^[^\\/]+[\\/]'))) { return $true }
             }
             foreach ($element in $elements) {
                 if ($element -is [CommandParameterAst]) { break }

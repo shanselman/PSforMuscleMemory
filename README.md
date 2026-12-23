@@ -34,6 +34,8 @@ If you prefer to clone this repo, run `Import-Module .\PSforMuscleMemory.psd1` f
 
 Use one command at a time. Quote literal paths with spaces. The DOS shortcuts don't support extra switches, PowerShell expressions, pipes, or redirection. `where` and `del /s` take a filename pattern, not a path.
 
+On Windows, use an explicit path for an extensionless file, such as `sort .\LICENSE` (or `sort ./LICENSE`). Bare `sort Name` is not translated.
+
 `%NAME%` works in unquoted arguments to `cd` and the DOS shortcuts above. Names aren't case-sensitive. Undefined names and quoted arguments are left alone. The preview shows a `$env:` reference, not its value; the second Enter uses the current value.
 
 ## Safety
