@@ -277,7 +277,15 @@ $script:translator = ${function:ConvertFrom-MuscleMemoryCommand}
 function Invoke-MuscleMemoryLine {
     param([string] $Line, [scriptblock] $Replace, [scriptblock] $Accept)
 
-    $translated = & $script:translator $Line
+    try {
+        $translated = & $script:translator $Line
+    } catch [System.Management.Automation.RuntimeException] {
+        if (-not $_.Exception.WasThrownFromThrowStatement) { throw }
+        [Console]::Error.WriteLine("PSforMuscleMemory: $($_.Exception.Message)")
+        return
+    }
+
+    # Let PSReadLine recover and redraw if a buffer operation fails.
     if ($translated -cne $Line) {
         & $Replace $translated
         return
@@ -321,19 +329,15 @@ function Enable-PSforMuscleMemory {
         $line = $null
         $cursor = 0
         [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref] $line, [ref] $cursor)
-        try {
-            Invoke-MuscleMemoryLine $line {
-                param($translated)
-                [Microsoft.PowerShell.PSConsoleReadLine]::Replace(0, $line.Length, $translated)
-            } {
-                if ($script:originalEnter -eq 'ValidateAndAcceptLine') {
-                    [Microsoft.PowerShell.PSConsoleReadLine]::ValidateAndAcceptLine($key, $arg)
-                } else {
-                    [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine($key, $arg)
-                }
+        Invoke-MuscleMemoryLine $line {
+            param($translated)
+            [Microsoft.PowerShell.PSConsoleReadLine]::Replace(0, $line.Length, $translated)
+        } {
+            if ($script:originalEnter -eq 'ValidateAndAcceptLine') {
+                [Microsoft.PowerShell.PSConsoleReadLine]::ValidateAndAcceptLine($key, $arg)
+            } else {
+                [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine($key, $arg)
             }
-        } catch {
-            [Console]::Error.WriteLine("PSforMuscleMemory: $($_.Exception.Message)")
         }
     }
     $script:enabled = $true

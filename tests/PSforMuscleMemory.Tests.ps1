@@ -428,9 +428,28 @@ $state = [pscustomobject]@{ Line = ''; Rewrites = 0; Accepts = 0 }
 Invoke-TestEnter 'Get-Location' $state
 Assert-True ($state.Rewrites -eq 0 -and $state.Accepts -eq 1) 'Unrelated commands must be accepted immediately.'
 $state = [pscustomobject]@{ Line = ''; Rewrites = 0; Accepts = 0 }
-$rejected = $false
-try { Invoke-TestEnter 'rd /s x -WhatIf:$false' $state } catch { $rejected = $true }
-Assert-True ($rejected -and $state.Rewrites -eq 0 -and $state.Accepts -eq 0) 'Unsupported removal must not be rewritten or accepted.'
+$previousError = [Console]::Error
+$consoleError = [System.IO.StringWriter]::new()
+try {
+    [Console]::SetError($consoleError)
+    Invoke-TestEnter 'rd /s x -WhatIf:$false' $state
+    Assert-True ($consoleError.ToString().StartsWith('PSforMuscleMemory: Unsupported DOS-style command.')) 'Unsupported removal must report the usage error.'
+    Assert-True ($state.Rewrites -eq 0 -and $state.Accepts -eq 0) 'Unsupported removal must not be rewritten or accepted.'
+} finally {
+    [Console]::SetError($previousError)
+    $consoleError.Dispose()
+}
+
+$failure = & (Get-Module PSforMuscleMemory) {
+    try {
+        Invoke-MuscleMemoryLine 'npm run build' { throw 'Unexpected rewrite' } {
+            [Console]::SetCursorPosition(0, -1)
+        }
+    } catch {
+        $_.Exception.InnerException
+    }
+}
+Assert-True ($failure -is [ArgumentOutOfRangeException] -and $failure.ParamName -eq 'top') 'A console cursor failure during acceptance must propagate to PSReadLine.'
 
 $WhatIfPreference = $false
 $PSDefaultParameterValues['*:WhatIf'] = $false
