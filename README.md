@@ -16,6 +16,8 @@ Enable-PSforMuscleMemory
 
 To enable it in future sessions, add the `Import-Module` and `Enable-PSforMuscleMemory` lines to the file at `$PROFILE` (create it if it doesn't exist). Run `Disable-PSforMuscleMemory` to turn it off for the current session. Importing the module alone doesn't change your Enter key. The module doesn't support PSReadLine Vi mode or custom Enter bindings.
 
+If PSReadLine reports a console cursor error on Enter and redraws your command, the command has not run. Press Enter again to submit it.
+
 If you prefer to clone this repo, run `Import-Module .\PSforMuscleMemory.psd1` from the clone, then `Enable-PSforMuscleMemory`.
 
 ## What works
