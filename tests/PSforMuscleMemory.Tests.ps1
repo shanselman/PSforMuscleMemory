@@ -47,6 +47,9 @@ Assert-Equal (ConvertFrom-MuscleMemoryCommand 'rd folder /q /s') "Microsoft.Powe
 Assert-Equal (ConvertFrom-MuscleMemoryCommand 'del /s *.txt') "Microsoft.PowerShell.Management\Get-ChildItem -LiteralPath '.' -Filter '*.txt' -Recurse -File | Microsoft.PowerShell.Management\Remove-Item -WhatIf"
 Assert-Equal (ConvertFrom-MuscleMemoryCommand "DeL /S 'keep me.txt'") "Microsoft.PowerShell.Management\Get-ChildItem -LiteralPath '.' -Filter 'keep me.txt' -Recurse -File | Microsoft.PowerShell.Management\Remove-Item -WhatIf"
 Assert-Equal (ConvertFrom-MuscleMemoryCommand 'sort file.txt') "Microsoft.PowerShell.Management\Get-Content -LiteralPath 'file.txt' | Microsoft.PowerShell.Utility\Sort-Object"
+Assert-Equal (ConvertFrom-MuscleMemoryCommand 'sort .\LICENSE') "Microsoft.PowerShell.Management\Get-Content -LiteralPath '.\LICENSE' | Microsoft.PowerShell.Utility\Sort-Object"
+Assert-Equal (ConvertFrom-MuscleMemoryCommand "sort '.\LICENSE'") "Microsoft.PowerShell.Management\Get-Content -LiteralPath '.\LICENSE' | Microsoft.PowerShell.Utility\Sort-Object"
+Assert-Equal (ConvertFrom-MuscleMemoryCommand 'sort nested/words') "Microsoft.PowerShell.Management\Get-Content -LiteralPath 'nested/words' | Microsoft.PowerShell.Utility\Sort-Object"
 Assert-Equal (ConvertFrom-MuscleMemoryCommand 'copy /y source.txt target.txt') "Microsoft.PowerShell.Management\Copy-Item -LiteralPath 'source.txt' -Destination 'target.txt' -WhatIf"
 Assert-Equal (ConvertFrom-MuscleMemoryCommand "copy 'source file.txt' 'target file.txt' /Y") "Microsoft.PowerShell.Management\Copy-Item -LiteralPath 'source file.txt' -Destination 'target file.txt' -WhatIf"
 Assert-Equal (ConvertFrom-MuscleMemoryCommand 'move /y source.txt target.txt') "Microsoft.PowerShell.Management\Move-Item -LiteralPath 'source.txt' -Destination 'target.txt' -WhatIf"
@@ -75,6 +78,10 @@ Assert-Equal (ConvertFrom-MuscleMemoryCommand 'Get-ChildItem | where Name') 'Get
     'Get-Content log.txt | where { $_ -like ''/api/*'' }'
     'Get-Content log.txt | sort { $_.Split(''/'')[0] }'
     'Get-Content log.txt | sort -Property @{ Expression = { $_.Split(''/'')[0] } }'
+    'sort "a/b" -InputObject $x'
+    'sort "$dir\LICENSE"'
+    'sort /tmp/LICENSE'
+    'Get-ChildItem | sort a\b'
 ) | ForEach-Object {
     $state = [pscustomobject]@{ Line = ''; Rewrites = 0; Accepts = 0 }
     Assert-Equal (ConvertFrom-MuscleMemoryCommand $_) $_
@@ -125,6 +132,7 @@ try {
     Assert-Equal (ConvertFrom-MuscleMemoryCommand 'dir /s %mm_test_path%') 'Microsoft.PowerShell.Management\Get-ChildItem -LiteralPath "${env:MM_TEST_PATH}" -Recurse'
     Assert-Equal (ConvertFrom-MuscleMemoryCommand 'dir /w %mm_test_path%') 'Microsoft.PowerShell.Management\Get-ChildItem -LiteralPath "${env:MM_TEST_PATH}" | Microsoft.PowerShell.Utility\Sort-Object -Property Name | Microsoft.PowerShell.Utility\Format-Wide -AutoSize -Property { if ($_.PSIsContainer) { "[$($_.Name)]" } else { $_.Name } }'
     Assert-Equal (ConvertFrom-MuscleMemoryCommand 'cd /d %MM_TEST_PATH%\x') 'Microsoft.PowerShell.Management\Set-Location -LiteralPath "${env:MM_TEST_PATH}\x"'
+    Assert-Equal (ConvertFrom-MuscleMemoryCommand 'sort %MM_TEST_PATH%\words') 'Microsoft.PowerShell.Management\Get-Content -LiteralPath "${env:MM_TEST_PATH}\words" | Microsoft.PowerShell.Utility\Sort-Object'
     Assert-Equal (ConvertFrom-MuscleMemoryCommand 'dir /s "%MM_TEST_PATH%"') "Microsoft.PowerShell.Management\Get-ChildItem -LiteralPath '%MM_TEST_PATH%' -Recurse"
     Assert-Equal (ConvertFrom-MuscleMemoryCommand 'del /s %MM_TEST_PATH%.txt') 'Microsoft.PowerShell.Management\Get-ChildItem -LiteralPath ''.'' -Filter "${env:MM_TEST_PATH}.txt" -Recurse -File | Microsoft.PowerShell.Management\Remove-Item -WhatIf'
     Assert-Equal (ConvertFrom-MuscleMemoryCommand 'copy /y %MM_TEST_PATH% target') 'Microsoft.PowerShell.Management\Copy-Item -LiteralPath "${env:MM_TEST_PATH}" -Destination ''target'' -WhatIf'
@@ -158,6 +166,7 @@ try {
     'rd /s /q folder',
     'del /s *.txt',
     'sort file.txt',
+    'sort .\LICENSE',
     'copy /y source.txt target.txt',
     'move /y source.txt target.txt'
     if ($IsWindows) { 'where git' }
@@ -235,6 +244,7 @@ $sourceFile = Join-Path $fixture 'source.dat'
 $targetFile = Join-Path $fixture 'target.dat'
 New-Item -ItemType Directory -Path $nested | Out-Null
 Set-Content -LiteralPath $file -Value @('zeta', 'alpha')
+Set-Content -LiteralPath (Join-Path $nested 'words') -Value @('zeta', 'alpha')
 Set-Content -LiteralPath $hiddenFile -Value 'hidden'
 [System.IO.File]::SetAttributes($hiddenFile, [System.IO.File]::GetAttributes($hiddenFile) -bor [System.IO.FileAttributes]::Hidden)
 Set-Content -LiteralPath $sourceFile -Value 'source'
@@ -255,6 +265,8 @@ try {
     Assert-True (($dateOrder.LastWriteTime -join '|') -ceq (($dateOrder | Sort-Object LastWriteTime -Descending).LastWriteTime -join '|')) 'dir /o:-d must sort newest first.'
     $sortedLines = @(& ([scriptblock]::Create((ConvertFrom-MuscleMemoryCommand 'sort nested/keep.txt'))))
     Assert-True (($sortedLines -join '|') -ceq 'alpha|zeta') 'sort must sort file lines.'
+    $sortedLines = @(& ([scriptblock]::Create((ConvertFrom-MuscleMemoryCommand 'sort nested\words'))))
+    Assert-True (($sortedLines -join '|') -ceq 'alpha|zeta') 'sort must read and sort an extensionless file path.'
     if ($IsWindows) {
         $nativeWhere = Join-Path ([Environment]::SystemDirectory) 'where.exe'
         $pathDir = Join-Path $fixture 'path-bin'
