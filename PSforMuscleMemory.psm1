@@ -210,7 +210,7 @@ function ConvertFrom-MuscleMemoryCommand {
                 if ($name -ieq 'where' -and $elements.Count -eq 1) { return $true }
                 if ($name -ieq 'sort' -and
                     ($elements[0].Extent.Text -match '([\\/]|[.][^\\/]+)$' -or
-                        ($elements.Count -eq 1 -and $elements[0] -is [StringConstantExpressionAst] -and
+                        ($IsWindows -and $elements.Count -eq 1 -and $elements[0] -is [StringConstantExpressionAst] -and
                             $elements[0].Value -match '^[^\\/]+[\\/]'))) { return $true }
             }
             foreach ($element in $elements) {
