@@ -1,6 +1,6 @@
 @{
     RootModule = 'PSforMuscleMemory.psm1'
-    ModuleVersion = '0.2.2'
+    ModuleVersion = '0.2.3'
     GUID = 'e8098a42-ef0e-40be-b470-81822ad51c87'
     Author = 'Scott Hanselman and PSforMuscleMemory contributors'
     Description = 'Use familiar cmd.exe commands in PowerShell with opt-in PSReadLine review and preview-only removal, copy, and move translations.'
@@ -15,7 +15,7 @@
             ProjectUri = 'https://github.com/shanselman/PSforMuscleMemory'
             LicenseUri = 'https://github.com/shanselman/PSforMuscleMemory/blob/main/LICENSE'
             Tags = @('PowerShell', 'PSReadLine', 'cmd', 'DOS', 'CommandLine')
-            ReleaseNotes = 'Adds dir /w translation to list names in columns, with folder names in brackets. Long names may be truncated by Format-Wide.'
+            ReleaseNotes = 'Fixes sort on Windows for explicit paths to extensionless files without changing native sort on other platforms.'
         }
     }
 }
